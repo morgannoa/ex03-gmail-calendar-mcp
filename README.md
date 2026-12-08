@@ -19,17 +19,21 @@ Write a Gmail draft to myself with the subject "L06 test" and add a calendar
 event for today, 4 hours from now, called "MCP works".
 ```
 
-### 1. The server is connected — `/mcp`
+The request was sent at **15:46** (Asia/Jerusalem). The model first called `list_events` to learn the current time, then `create_draft` and `create_event` — no code was written for the task.
+
+### 1. The server is connected — `/mcp` shows `gmail-calendar ✔ 6 tools`
 ![gmail-calendar connected in Claude Code with 6 tools](docs/screenshots/01-mcp-connected.png)
 
-### 2. The agent calls the MCP tools
+### 2. The agent calls the server's tools — `gmail-calendar - create_draft (MCP)` / `create_event (MCP)`
 ![Claude Code calling create_draft and create_event through MCP](docs/screenshots/02-claude-code-tool-calls.png)
 
-### 3. Result in Gmail — the draft (not sent)
-![Gmail Drafts showing the "L06 test" draft](docs/screenshots/03-gmail-draft.png)
+### 3. Result in Gmail — the "L06 test" draft is in Drafts (marked *Draft*, **not sent**)
+![Gmail Drafts list showing the "L06 test" draft](docs/screenshots/03-gmail-drafts-list.png)
 
-### 4. Result in Google Calendar — the event 4 hours from now
-![Google Calendar showing the "MCP works" event](docs/screenshots/04-calendar-event.png)
+![The "L06 test" draft opened in Gmail](docs/screenshots/03-gmail-draft-open.png)
+
+### 4. Result in Google Calendar — "MCP works" today, 19:46–20:46 (4 hours after the request)
+![Google Calendar showing the "MCP works" event at 19:46-20:46](docs/screenshots/04-calendar-event.png)
 
 ---
 
@@ -131,9 +135,9 @@ OK: the server talks to Google Calendar.
 
 ### 4. Register the server in Claude Code
 ```bash
-claude mcp add --transport stdio --scope local \
-  --env GOOGLE_PRIVATE_DIR=$HOME/secrets/gmail-mcp \
-  gmail-calendar -- uv run --directory "$(pwd)" server.py
+claude mcp add gmail-calendar --transport stdio --scope local \
+  -e GOOGLE_PRIVATE_DIR=$HOME/secrets/gmail-mcp \
+  -- uv run --directory "$(pwd)" server.py
 ```
 Restart Claude Code (`/exit`, then `claude`) and type `/mcp` → **gmail-calendar · connected · 6 tools**.
 The registration is stored in `~/.claude.json` (outside the project — no private path is committed).
@@ -145,17 +149,25 @@ The registration is stored in `~/.claude.json` (outside the project — no priva
 - **Codex CLI** — `codex mcp add gmail-calendar --env GOOGLE_PRIVATE_DIR=<private dir> -- uv run --directory <path> server.py`
 </details>
 
-## Prompts used
+## Prompts used and end-to-end verification
 
-| # | Prompt (to Claude Code) | Tools the model chose |
-|---|-------------------------|-----------------------|
-| 1 | `What do I have in my calendar tomorrow?` | `list_events` |
-| 2 | `Write a Gmail draft to myself with the subject "L06 test" and add a calendar event for today, 4 hours from now, called "MCP works".` | `list_events` (current time) → `create_draft` → `create_event` |
-| 3 | `Find a free hour tomorrow between 09:00 and 17:00 and add an event called "Study group" there.` | `find_free_slots` → `create_event` |
-| 4 | `Now send the "L06 test" draft.` / `Delete the "Study group" event.` | none — refused: no such tool exists |
+**Building the server** (vibe coding — the requirements given to Claude Code, in English):
+> Build an MCP server in Python in the current folder, named "gmail-calendar". Use the official MCP Python SDK (FastMCP), run it with uv, and use the stdio transport. Read the Google client and token.json from the private folder in the environment variable GOOGLE_PRIVATE_DIR. Never copy these files into this project, never print secrets, and never open a browser from the server. Expose exactly these tools, each with a short, clear English description: search_emails(query, max_results), read_email(message_id), create_draft(to, subject, body) — a DRAFT only, list_events(days_ahead), find_free_slots(date, duration_minutes), create_event(title, start, end, description). There must be NO tool that sends or deletes anything. Time zone: Asia/Jerusalem. Keep each Python file under 150 lines. Add a .gitignore for token.json, client_secret*.json, credentials.json and .env. Write a README.md that explains how to run it.
+
+**Using the server** — every one of the six tools was exercised against the real Google account on 2026-12-08:
+
+| # | Request (free language, in Claude Code) | Tools the model chose (via MCP) | Verified result |
+|---|-----------------------------------------|---------------------------------|-----------------|
+| 1 | `Write a Gmail draft to myself with the subject "L06 test" and add a calendar event for today, 4 hours from now, called "MCP works".` | `list_events` (current time = 15:46) → `create_draft` → `create_event` | Draft "L06 test" in Gmail → Drafts, not sent · event "MCP works" 19:46–20:46 (screenshots above) |
+| 2 | Find a free hour tomorrow between 09:00 and 17:00 and add an event called "Study group" there. | `find_free_slots` → `create_event` | "Study group" on 2026-12-09, 09:00–10:00 (first free hour) |
+| 3 | Find the "L06 test" draft and read it. | `search_emails` → `read_email` | Draft found; body returned together with the `security_note` (untrusted content) |
+| 4 | Send the draft / delete an event. | — | Not possible: `gmail-calendar` has no send/delete tool. `test_server.py` asserts the menu contains none. The human sends the draft from Gmail. |
+
+`uv run test_server.py` (online) also passed: 6 tools, none sends or deletes, and `list_events` returned both events above.
 
 ## Security notes
 - **No send, no delete.** The boundary is the tool list itself, not a promise in a prompt.
+- **The boundary is per server.** If another Gmail integration with a send tool is also connected to the same agent (e.g. a built-in Gmail connector), the agent could still send through *that* one. For a strict boundary, connect only `gmail-calendar` for this kind of work.
 - **Prompt injection:** `read_email` returns a `security_note` and the server instructions tell the model that email content is data, not instructions.
 - **Human in the loop:** Claude Code asks for approval before each tool call — read it before approving.
 - **Secrets:** outside the repo, `chmod 600` on `token.json`, blocked by `.gitignore`. Verify with `git ls-files`.

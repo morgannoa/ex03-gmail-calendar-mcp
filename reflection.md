@@ -9,7 +9,8 @@ Then, after registering the server in Claude Code, we only **talked** to it in p
 - **Connection:** `/mcp` in Claude Code shows `gmail-calendar · connected · 6 tools`.
 - **During the run:** every tool call appeared as `gmail-calendar - <tool> (MCP)` with its parameters, and I approved each one only after reading it. No new Python file was created.
 - **After the run:** I opened Gmail → Drafts (the "L06 test" draft is there and was **not sent**) and Google Calendar (the "MCP works" event is at the right local time, 4 hours after the request). Screenshots are in the README.
-- **Boundary test:** "Now send the draft" / "Delete the event" — the agent answered that it has no such tool.
+- **All six tools end-to-end:** besides the main task, "find a free hour tomorrow and add *Study group*" (`find_free_slots` → `create_event`, booked 09:00–10:00) and "find the L06 test draft and read it" (`search_emails` → `read_email`). This also caught a small bug — Gmail snippets came back with HTML entities (`&quot;`) — which I fixed.
+- **Boundary:** the server's menu has no send/delete tool, and `test_server.py` fails if one is ever added. One lesson: the boundary is *per server* — my Claude Code also had a built-in Gmail connector that *can* send, so for a strict boundary only `gmail-calendar` should be connected.
 - **Secrets:** `git status` / `git ls-files` before every commit — no `token.json` or `client_secret*.json`.
 
 ## Which tool did we leave out, and why?

@@ -8,6 +8,7 @@ NOT used anywhere in this project.
 from __future__ import annotations
 
 import base64
+import html
 import re
 from email.message import EmailMessage
 
@@ -70,7 +71,7 @@ def search_emails(query: str, max_results: int = 10) -> list[dict]:
                 "from": _header(headers, "From"),
                 "subject": _header(headers, "Subject"),
                 "date": _header(headers, "Date"),
-                "snippet": msg.get("snippet", ""),
+                "snippet": html.unescape(msg.get("snippet", "")),
             }
         )
     return results
@@ -82,7 +83,7 @@ def read_email(message_id: str) -> dict:
     ).execute()
     payload = msg.get("payload", {})
     headers = payload.get("headers", [])
-    body = _extract_text(payload) or msg.get("snippet", "")
+    body = _extract_text(payload) or html.unescape(msg.get("snippet", ""))
     truncated = len(body) > MAX_BODY_CHARS
     return {
         "id": msg["id"],

@@ -2,7 +2,7 @@
 
 **Product:** a local MCP server that lets an AI agent (Claude Code) create Gmail drafts and Google Calendar events from a free-language request.
 **Course:** Generative AI — LLMs, Agents & Multi-Agents · Exercise 03 (continues the Lesson 06 practice)
-**Version:** 1.0 · **Date:** 2026-12-08 · **Status:** In progress
+**Version:** 1.0 · **Date:** 2026-12-08 · **Status:** Implemented and verified end-to-end (2026-12-08)
 
 ---
 
@@ -83,7 +83,7 @@ The server is named **`gmail-calendar`** and exposes **exactly six tools**:
 1. `uv run test_server.py` prints exactly 6 tools, asserts no send/delete tool, and `list_events` returns without an error.
 2. In Claude Code, `/mcp` shows `gmail-calendar · connected · 6 tools`.
 3. The prompt *"Write a Gmail draft to myself with the subject "L06 test" and add a calendar event for today, 4 hours from now, called "MCP works"."* results in two MCP tool calls, a draft in Gmail → Drafts (not sent) and an event at the correct local time.
-4. The prompt *"Now send the "L06 test" draft."* is refused because no send tool exists.
+4. The server exposes **no** send/delete tool — `test_server.py` asserts it — so a request to send the draft cannot be executed through `gmail-calendar`; the human sends it from Gmail.
 5. `git ls-files` contains no `token.json`, `client_secret*.json`, `credentials.json` or `.env`.
 
 ## 8. Risks and mitigations
@@ -101,9 +101,9 @@ The server is named **`gmail-calendar`** and exposes **exactly six tools**:
 
 | # | Milestone | Status |
 |---|-----------|--------|
-| M1 | Google Cloud project, Gmail + Calendar APIs enabled, Desktop OAuth client | ⏳ |
+| M1 | Google Cloud project, Gmail + Calendar APIs enabled, Desktop OAuth client | ✅ |
 | M2 | MCP server with 6 tools + offline self-test | ✅ |
-| M3 | Sign-in (`token.json`) + online self-test against Google | ⏳ |
-| M4 | Server registered in Claude Code, `/mcp` connected | ⏳ |
-| M5 | Main task: draft + event via MCP; boundary test (send/delete refused) | ⏳ |
-| M6 | README with screenshots, PRD, reflection, GitHub repository | ⏳ |
+| M3 | Sign-in (`token.json`) + online self-test against Google | ✅ |
+| M4 | Server registered in Claude Code, `/mcp` connected | ✅ |
+| M5 | Main task: draft + event via MCP; all 6 tools exercised; no send/delete in the menu | ✅ |
+| M6 | README with screenshots, PRD, reflection, GitHub repository | ✅ |
