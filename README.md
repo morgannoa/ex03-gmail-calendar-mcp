@@ -111,7 +111,7 @@ gmail-calendar-mcp/
 
 ### 2. Install and sign in
 ```bash
-git clone <this repo> && cd gmail-calendar-mcp
+git clone https://github.com/morgannoa/ex03-gmail-calendar-mcp.git && cd ex03-gmail-calendar-mcp
 uv sync
 
 export GOOGLE_PRIVATE_DIR=~/secrets/gmail-mcp     # Windows: $env:GOOGLE_PRIVATE_DIR="C:\my-private"
