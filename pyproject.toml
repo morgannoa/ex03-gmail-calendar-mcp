@@ -1,0 +1,13 @@
+[project]
+name = "gmail-calendar-mcp"
+version = "1.0.0"
+description = "MCP server (stdio) that lets an AI agent create Gmail drafts and Google Calendar events - no send, no delete."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp[cli]>=1.20,<2",  # course uses FastMCP (renamed MCPServer in mcp 2.x)
+    "google-api-python-client>=2.150",
+    "google-auth>=2.35",
+    "google-auth-oauthlib>=1.2",
+    "tzdata>=2024.1",
+]
